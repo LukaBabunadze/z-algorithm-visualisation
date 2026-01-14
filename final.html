@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Z-Algorithm Visualizer Pro</title>
+    <style>
+      /* Global Styles */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", "Roboto", "Consolas", monospace;
+        padding: 20px;
+        background: #121212;
+        color: #e0e0e0;
+        max-width: 1400px;
+        margin: 0 auto;
+        line-height: 1.5;
+      }
+      h1 {
+        text-align: center;
+        color: #4fc3f7;
+        margin-bottom: 10px;
+      }
+
+      /* Input and Control Panels */
+      .panel {
+        background: #1e1e1e;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        border: 1px solid #333;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+
+      .input-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      label {
+        font-weight: bold;
+        color: #888;
+        font-size: 0.9rem;
+      }
+
+      input[type="text"] {
+        background: #2d2d2d;
+        border: 1px solid #444;
+        color: #4fc3f7;
+        padding: 10px;
+        border-radius: 6px;
+        font-family: "Consolas", monospace;
+        font-size: 16px;
+        transition: border 0.3s;
+      }
+      input[type="text"]:focus {
+        border-color: #4fc3f7;
+        outline: none;
+      }
+
+      /* Variable Tracker */
+      .variable-tracker {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin: 20px 0;
+      }
+      .var-card {
+        background: #252525;
+        padding: 10px 20px;
+        border-radius: 8px;
+        border-bottom: 3px solid #444;
+        text-align: center;
+        min-width: 100px;
+      }
+      .var-card.active-i {
+        border-color: #4fc3f7;
+      }
+      .var-card.active-l {
+        border-color: #ff9800;
+      }
+      .var-card.active-r {
+        border-color: #f44336;
+      }
+      .var-card.active-comp {
+        border-color: #ffd93d;
+      }
+      .var-label {
+        font-size: 0.75rem;
+        color: #888;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .var-value {
+        font-size: 1.4rem;
+        font-weight: bold;
+        font-family: "Consolas";
+      }
+
+      /* Table Styling */
+      .table-container {
+        overflow-x: auto;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 2px;
+        background: transparent;
+      }
+      th,
+      td {
+        padding: 12px 5px;
+        text-align: center;
+        min-width: 50px;
+        border-radius: 4px;
+      }
+      th {
+        background: #252525;
+        color: #888;
+        font-size: 0.8rem;
+      }
+
+      .text-cell {
+        background: #2d2d2d;
+        font-size: 1.2rem;
+        font-weight: bold;
+      }
+      .z-cell {
+        background: #1e1e1e;
+        color: #4fc3f7;
+        border: 1px solid #333;
+      }
+
+      /* State Highlights */
+      .comparing {
+        background: #ff5252 !important;
+        color: white !important;
+      }
+      .current-pos {
+        box-shadow: inset 0 0 0 3px #4fc3f7;
+      }
+      .window-range {
+        background: rgba(147, 237, 151, 0.300) !important;
+      }
+      .matched {
+        background: #4caf50 !important;
+        color: white !important;
+      }
+      .separator {
+        background: #607d8b !important;
+        color: white !important;
+      }
+
+      /* Pointer Labels - FIXED HEIGHT SOLUTION */
+      .ptr-cell {
+        height: 55px; /* Fixed height to prevent layout shift */
+        position: relative;
+        vertical-align: top;
+        padding: 0;
+      }
+      .ptr-wrapper {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .l-ptr,
+      .r-ptr {
+        position: absolute;
+        width: 100%;
+        left: 0;
+        font-weight: bold;
+        font-size: 0.9rem;
+        text-align: center;
+        white-space: nowrap;
+      }
+      /* Both start at the same top position */
+      .l-ptr,
+      .r-ptr {
+        top: 8px;
+      }
+      .l-ptr {
+        color: #ff9800;
+      }
+      .r-ptr {
+        color: #f44336;
+      }
+
+      /* Special class when they overlap in the same cell */
+      .ptr-wrapper.overlapping .r-ptr {
+        top: 28px;
+      }
+
+      /* Controls */
+      #controls {
+        text-align: center;
+      }
+      button {
+        padding: 12px 24px;
+        margin: 5px;
+        cursor: pointer;
+        background: #333;
+        border: none;
+        color: white;
+        border-radius: 6px;
+        font-weight: bold;
+        transition: all 0.2s;
+      }
+      button:hover {
+        background: #444;
+      }
+      button#resumeBtn {
+        background: #4fc3f7;
+        color: #121212;
+      }
+      button#resumeBtn:hover {
+        background: #81d4fa;
+      }
+
+      #statusBox {
+        border-left: 4px solid #4fc3f7;
+        padding: 15px;
+        background: #252525;
+        margin-bottom: 20px;
+        min-height: 85px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Z-Algorithm Visualizer</h1>
+
+    <div class="panel">
+      <div class="input-grid">
+        <div>
+          <label>PATTERN</label><br />
+          <input id="inputPattern" type="text" value="aab" />
+        </div>
+        <div style="font-size: 24px; color: #444">+ $ +</div>
+        <div>
+          <label>TEXT</label><br />
+          <input id="inputText" type="text" value="baabaa" />
+        </div>
+        <div>
+          <label>SPEED (ms)</label><br />
+          <input
+            type="range"
+            id="speedRange"
+            min="100"
+            max="2000"
+            step="100"
+            value="600"
+          />
+          <span id="speedValue">600</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="variable-tracker">
+      <div class="var-card active-i">
+        <span class="var-label">INDEX (i)</span
+        ><span id="valI" class="var-value">0</span>
+      </div>
+      <div class="var-card active-l">
+        <span class="var-label">LEFT (L)</span
+        ><span id="valL" class="var-value">0</span>
+      </div>
+      <div class="var-card active-r">
+        <span class="var-label">RIGHT (R)</span
+        ><span id="valR" class="var-value">0</span>
+      </div>
+      <div class="var-card active-comp">
+        <span class="var-label">COMPARISONS</span
+        ><span id="valComp" class="var-value">0</span>
+      </div>
+    </div>
+
+    <div id="statusBox">
+      <div id="statusText">Initialising...</div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <tr id="indexRow"></tr>
+        <tr id="textRow"></tr>
+        <tr id="textRow2"></tr>
+        <tr id="zRow"></tr>
+        <tr id="pointerRow"></tr>
+      </table>
+    </div>
+
+    <div id="controls" class="panel">
+      <button id="prevBtn">Step Back</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="resumeBtn">Start / Resume</button>
+      <button id="nextBtn">Step Forward</button>
+      <button id="resetBtn" style="background: #f44336">Reset</button>
+    </div>
+
+    <script>
+      const el = {
+        indexRow: document.getElementById("indexRow"),
+        textRow: document.getElementById("textRow"),
+        textRow2: document.getElementById("textRow2"),
+        zRow: document.getElementById("zRow"),
+        pointerRow: document.getElementById("pointerRow"),
+        inputPattern: document.getElementById("inputPattern"),
+        inputText: document.getElementById("inputText"),
+        valI: document.getElementById("valI"),
+        valL: document.getElementById("valL"),
+        valR: document.getElementById("valR"),
+        valComp: document.getElementById("valComp"),
+        statusText: document.getElementById("statusText"),
+        speedRange: document.getElementById("speedRange"),
+        speedValue: document.getElementById("speedValue"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        pauseBtn: document.getElementById("pauseBtn"),
+        resumeBtn: document.getElementById("resumeBtn"),
+      };
+
+      let state = {
+        pattern: "",
+        text: "",
+        s: "",
+        n: 0,
+        step: 0,
+        history: [],
+        speed: 600,
+        playing: false,
+        timer: null,
+      };
+
+      function init() {
+        state.pattern = el.inputPattern.value;
+        state.text = el.inputText.value;
+        state.s = state.pattern + "$" + state.text;
+        state.n = state.s.length;
+        state.step = 0;
+        state.history = [];
+
+        createTable();
+        generateLogicSteps();
+        render(0);
+      }
+
+      function createTable() {
+        const rows = [
+          el.indexRow,
+          el.textRow,
+          el.textRow2,
+          el.zRow,
+          el.pointerRow,
+        ];
+        rows.forEach((r) => (r.innerHTML = ""));
+
+        el.indexRow.innerHTML = "<th>i</th>";
+        el.textRow.innerHTML = "<th>S[0..]</th>";
+        el.textRow2.innerHTML = "<th>S[i..]</th>";
+        el.zRow.innerHTML = "<th>Z[i]</th>";
+        el.pointerRow.innerHTML = "<td></td>";
+
+        for (let i = 0; i < state.n; i++) {
+          el.indexRow.innerHTML += `<th>${i}</th>`;
+          el.textRow.innerHTML += `<td id="t1-${i}" class="text-cell">${state.s[i]}</td>`;
+          el.textRow2.innerHTML += `<td id="t2-${i}" class="text-cell">${state.s[i]}</td>`;
+          el.zRow.innerHTML += `<td id="z-${i}" class="z-cell">0</td>`;
+          el.pointerRow.innerHTML += `<td class="ptr-cell"><div class="ptr-wrapper" id="ptr-${i}"></div></td>`;
+        }
+      }
+
+      function log(i, L, R, Z, cL, cR, compCount, msg) {
+        state.history.push({ i, L, R, Z: [...Z], cL, cR, compCount, msg });
+      }
+
+      function generateLogicSteps() {
+        let L = 0,
+          R = 0,
+          Z = Array(state.n).fill(0),
+          compCount = 0;
+        log(0, 0, 0, Z, null, null, 0, "Starting Z-algorithm.");
+
+        for (let i = 1; i < state.n; i++) {
+          if (state.s[i] === "$") {
+            log(
+              i,
+              L,
+              R,
+              Z,
+              null,
+              null,
+              compCount,
+              "Separator '$' encountered. Skipping."
+            );
+            continue;
+          }
+
+          if (i > R) {
+            log(
+              i,
+              L,
+              R,
+              Z,
+              null,
+              null,
+              compCount,
+              `i (${i}) > R (${R}): Outside Z-box. Manual match.`
+            );
+            let k = 0;
+            while (i + k < state.n) {
+              compCount++;
+              if (state.s[k] === state.s[i + k]) {
+                log(
+                  i,
+                  L,
+                  R,
+                  Z,
+                  k,
+                  i + k,
+                  compCount,
+                  `Match! [${state.s[k]} === ${state.s[i + k]}]`
+                );
+                k++;
+              } else {
+                log(
+                  i,
+                  L,
+                  R,
+                  Z,
+                  k,
+                  i + k,
+                  compCount,
+                  `Mismatch! [${state.s[k]} !== ${state.s[i + k]}]`
+                );
+                break;
+              }
+            }
+            Z[i] = k;
+            if (k > 0) {
+              L = i;
+              R = i + k - 1;
+            }
+            log(
+              i,
+              L,
+              R,
+              Z,
+              null,
+              null,
+              compCount,
+              `Z[${i}] = ${k}. New Z-box: [${L}, ${R}]`
+            );
+          } else {
+            let k1 = i - L;
+            let b = R - i + 1;
+            log(
+              i,
+              L,
+              R,
+              Z,
+              null,
+              null,
+              compCount,
+              `i inside [${L}, ${R}]. Checking Z[${k1}] = ${Z[k1]}`
+            );
+
+            if (Z[k1] < b) {
+              Z[i] = Z[k1];
+              log(
+                i,
+                L,
+                R,
+                Z,
+                null,
+                null,
+                compCount,
+                `Z[${k1}] < box limit. Copying value.`
+              );
+            } else {
+              log(
+                i,
+                L,
+                R,
+                Z,
+                null,
+                null,
+                compCount,
+                `Z[${k1}] ≥ box limit. Matching beyond R.`
+              );
+              let k = b;
+              while (i + k < state.n) {
+                compCount++;
+                if (state.s[k] === state.s[i + k]) {
+                  log(
+                    i,
+                    L,
+                    R,
+                    Z,
+                    k,
+                    i + k,
+                    compCount,
+                    "Extension match found!"
+                  );
+                  k++;
+                } else {
+                  log(i, L, R, Z, k, i + k, compCount, "Extension mismatch.");
+                  break;
+                }
+              }
+              Z[i] = k;
+              L = i;
+              R = i + k - 1;
+              log(
+                i,
+                L,
+                R,
+                Z,
+                null,
+                null,
+                compCount,
+                `Updated Z-box after extension: [${L}, ${R}]`
+              );
+            }
+          }
+        }
+        log(null, L, R, Z, null, null, compCount, "Algorithm Finished.");
+      }
+
+      function render(stepIdx) {
+        const d = state.history[stepIdx];
+        if (!d) return;
+
+        for (let j = 0; j < state.n; j++) {
+          const t1 = document.getElementById(`t1-${j}`);
+          const t2 = document.getElementById(`t2-${j}`);
+          const ptr = document.getElementById(`ptr-${j}`);
+          t1.className = "text-cell";
+          t2.className = "text-cell";
+          ptr.innerHTML = "";
+          ptr.classList.remove("overlapping");
+          if (state.s[j] === "$") {
+            t1.classList.add("separator");
+            t2.classList.add("separator");
+          }
+          document.getElementById(`z-${j}`).textContent = d.Z[j];
+        }
+
+        // Handle Box Highlight
+        if (d.L !== null && d.R !== null && (d.L !== 0 || d.R !== 0)) {
+          for (let j = d.L; j <= d.R; j++) {
+            if (j < state.n)
+              document.getElementById(`t1-${j}`).classList.add("window-range");
+          }
+
+          const lWrapper = document.getElementById(`ptr-${d.L}`);
+          const rWrapper = document.getElementById(`ptr-${d.R}`);
+
+          if (lWrapper) lWrapper.innerHTML += '<span class="l-ptr">↑ L</span>';
+          if (rWrapper) rWrapper.innerHTML += '<span class="r-ptr">↑ R</span>';
+
+          // If L and R are at the same index, add overlap class to shift R down
+          if (d.L === d.R && lWrapper) {
+            lWrapper.classList.add("overlapping");
+          }
+        }
+
+        if (d.cL !== null)
+          document.getElementById(`t1-${d.cL}`).classList.add("comparing");
+        if (d.cR !== null)
+          document.getElementById(`t2-${d.cR}`).classList.add("comparing");
+
+        if (d.i !== null) {
+          document.getElementById(`t2-${d.i}`).classList.add("current-pos");
+          el.valI.textContent = d.i;
+        }
+
+        el.valL.textContent = d.L;
+        el.valR.textContent = d.R;
+        el.valComp.textContent = d.compCount;
+        el.statusText.innerHTML = d.msg;
+      }
+
+      function play() {
+        if (state.step >= state.history.length - 1) return;
+        state.playing = true;
+        state.step++;
+        render(state.step);
+        state.timer = setTimeout(play, state.speed);
+      }
+
+      function stop() {
+        state.playing = false;
+        clearTimeout(state.timer);
+      }
+
+      el.resumeBtn.onclick = () => {
+        if (!state.playing) play();
+      };
+      el.pauseBtn.onclick = stop;
+      el.nextBtn.onclick = () => {
+        stop();
+        if (state.step < state.history.length - 1) render(++state.step);
+      };
+      el.prevBtn.onclick = () => {
+        stop();
+        if (state.step > 0) render(--state.step);
+      };
+      el.resetBtn.onclick = init;
+      el.speedRange.oninput = () => {
+        state.speed = 2100 - el.speedRange.value;
+        el.speedValue.textContent = state.speed;
+      };
+
+      el.inputPattern.onchange = init;
+      el.inputText.onchange = init;
+
+      init();
+    </script>
+  </body>
+</html>
